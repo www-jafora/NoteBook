@@ -1693,10 +1693,10 @@ PAGES.import=()=>{
 /* ================= boot ================= */
 /* Emails that must never have an account here. Matching users, pending requests and reset codes are removed on every load.
    Safety: an administrator is never removed if it would leave the app with no administrator. */
-const BLOCKED_EMAILS=['jahfarjaf56@gmail.com'];
+const BLOCKED_EMAILS=['jahfarjaf56@gmail.com'],BLOCKED_USERS=['jahfarjaf56','jahfarjaf56@gmail.com'];
 function purgeBlocked(){
   const L=getLogin();if(!L)return;
-  const bad=x=>BLOCKED_EMAILS.includes(String(x.email||'').trim().toLowerCase());
+  const bad=x=>BLOCKED_EMAILS.includes(String(x.email||'').trim().toLowerCase())||BLOCKED_USERS.includes(String(x.user||'').trim().toLowerCase());
   const users=L.users||[],keep=users.filter(x=>!bad(x));
   if(!keep.some(x=>x.role==='admin'))return;
   const gone=users.filter(bad).map(x=>x.user),pend=(L.pending||[]).filter(x=>!bad(x));
