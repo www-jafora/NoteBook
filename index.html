@@ -410,7 +410,7 @@ function showLock(){
     if(pend&&(await hashPass(p.value,pend.salt))===pend.hash){err.textContent='Your account is waiting for the administrator to approve it.';return;}
     p.value='';fails++;if(fails>=5){until=Date.now()+30000;fails=0;}err.textContent='Wrong user name or passcode.';}},
     h('h1',null,S().name),h('label',null,'User name or email',u),h('label',null,'Passcode',p),h('label',null,'Company code (optional)',cc),err,h('button',{class:'primary',type:'submit'},'Log in'),
-    h('div',{class:'btns'},h('button',{type:'button',onclick:showSignup},'Create account'),h('button',{type:'button',onclick:()=>showForgot()},'Forgot passcode?')));
+    h('div',{class:'btns'},h('button',{type:'button',onclick:showSignup},'Create account'),h('button',{type:'button',onclick:()=>showForgot()},'Forgot passcode?'),h('button',{type:'button',onclick:showOwnerRecovery},'Owner recovery')));
   lockWrap(form);u.focus();
 }
 /* Owner setup lock: only someone who knows the owner setup code can create the first administrator.
@@ -1366,12 +1366,15 @@ function loadSample(){
 }
 PAGES.data=()=>{
   const f=h('input',{type:'file',accept:'.json,application/json',hidden:true}),f2=h('input',{type:'file',accept:'.json,application/json',hidden:true});let rep=false;
+  const ff=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:async()=>{const fl=ff.files[0];ff.value='';if(!fl)return;try{const n=importFull(JSON.parse(await fl.text()));toast('Loaded '+n+' items. Reloading…');setTimeout(()=>location.reload(),600);}catch(e){toast('That is not a full copy from this software.',1);}}});
   const cnt=Object.fromEntries(['contacts','products','docs','payments','expenses','journals','employees','assets'].map(c=>[c,list(c).length]));
   f.onchange=async()=>{const fl=f.files[0];f.value='';if(!fl)return;try{const b=JSON.parse(await fl.text());if(b.app!=='erp-backup')throw 0;const n=restoreAll(b,rep);toast('Restored '+n+' record(s).');boot();}catch(e){toast('That is not a backup file from this software.',1);}};
   f2.onchange=async()=>{const fl=f2.files[0];f2.value='';if(!fl)return;try{const b=JSON.parse(await fl.text());if(b.app!=='quote-notebook'||!b.quotes)throw 0;const c=importLegacy(b);toast('Imported '+c.q+' documents, '+c.c+' contacts, '+c.p+' products, '+c.pay+' payments, '+c.exp+' expenses.');route();}catch(e){toast('Choose a quote-backup .json file from the old Quote Notebook.',1);}};
   return [...page('Backup & data',[]),
     h('div',{class:'card'},h('h3',null,'Backup'),h('p',null,'All data lives in this browser. Download a backup regularly and keep it somewhere safe.'),h('div',{class:'btns'},mk('Download backup',()=>download('accounts-backup-'+today()+'.json',JSON.stringify(exportAll()),'application/json'),'primary'),f,mk('Restore (merge)',()=>{rep=false;f.click();}),mk('Restore (replace everything)',()=>{rep=true;f.click();}),
       h('span',{class:'mut'},Object.entries(cnt).map(([k,v])=>k+': '+v).join(' · ')))),
+    h('div',{class:'card'},h('h3',null,'Move everything to another computer'),h('p',null,'Data is stored per browser, so a second computer starts empty. Download the full copy here (users, passcodes, every company and all settings), then on the other computer open the same file, log in and choose Load full copy. After that both computers hold the same data and the same administrator. They do not stay in sync by themselves: repeat this whenever you want the other computer updated.'),
+      h('div',{class:'btns'},mk('Download full copy',()=>download('accounts-full-'+today()+'.json',JSON.stringify(exportFull()),'application/json'),'primary'),ff,mk('Load full copy (replaces this browser)',()=>{if(confirm('This replaces ALL data in this browser with the file. Continue?'))ff.click();}))),
     h('div',{class:'card'},h('h3',null,'Import from the old Quote Notebook'),h('p',null,'Quotes become quotations, orders or invoices; purchases become purchase orders or bills; items, customers, suppliers, stock, receipts and expenses come across too. Foreign-currency prices are converted to '+BASE()+'.'),
       h('div',{class:'btns'},legacyExists()?mk('Import the old notebook data found in this browser',()=>{try{const c=importLegacy(readLegacy());toast('Imported '+c.q+' documents, '+c.c+' contacts, '+c.p+' products, '+c.pay+' payments, '+c.exp+' expenses.');route();}catch(e){toast('Import failed: '+e.message,1);}},'primary'):h('span',{class:'mut'},'No old notebook data found in this browser.'),f2,mk('Import an old backup file…',()=>f2.click()))),
     h('div',{class:'card'},h('h3',null,'Other'),h('div',{class:'btns'},mk('Load sample data',()=>{loadSample();toast('Sample data added.');route();}),confirmBtn('Delete ALL data',()=>{COLS.forEach(c=>{DB[c]={};persist(c);});ensureCoa();_S=null;toast('All data deleted.');boot();})),h('p',{class:'mut'},'Deleting cannot be undone. Download a backup first.'))];
@@ -1693,17 +1696,54 @@ PAGES.import=()=>{
 /* ================= boot ================= */
 /* Emails that must never have an account here. Matching users, pending requests and reset codes are removed on every load.
    Safety: an administrator is never removed if it would leave the app with no administrator. */
-const BLOCKED_EMAILS=['jahfarjaf56@gmail.com'],BLOCKED_USERS=['jahfarjaf56','jahfarjaf56@gmail.com'];
+/* The single permanent administrator. Every other account is kept but cannot be an administrator. */
+const OWNER_EMAIL='jahfarjaf6@gmail.com',OWNER_USER='jahfarjaf6',BLOCKED_EMAILS=['jahfarjaf56@gmail.com'],BLOCKED_USERS=['jahfarjaf56','jahfarjaf56@gmail.com'];
+const isOwner=x=>String(x.email||'').trim().toLowerCase()===OWNER_EMAIL;
+const isBlocked=x=>BLOCKED_EMAILS.includes(String(x.email||'').trim().toLowerCase())||BLOCKED_USERS.includes(String(x.user||'').trim().toLowerCase());
+/* returns true if it changed the list. Needs the owner account to exist, so nobody is ever locked out. */
+function enforceOwner(L){
+  if(!L||!(L.users||[]).some(isOwner))return false;
+  const before=JSON.stringify([L.users,L.pending,L.resets]);
+  const gone=L.users.filter(isBlocked).map(x=>x.user);
+  L.users=L.users.filter(x=>!isBlocked(x));
+  L.users.forEach(x=>{if(isOwner(x))x.role='admin';else if(x.role==='admin')x.role='accountant';});
+  L.pending=(L.pending||[]).filter(x=>!isBlocked(x));
+  L.resets=(L.resets||[]).filter(r=>!gone.includes(r.user));
+  return JSON.stringify([L.users,L.pending,L.resets])!==before;
+}
 function purgeBlocked(){
   const L=getLogin();if(!L)return;
-  const bad=x=>BLOCKED_EMAILS.includes(String(x.email||'').trim().toLowerCase())||BLOCKED_USERS.includes(String(x.user||'').trim().toLowerCase());
-  const users=L.users||[],keep=users.filter(x=>!bad(x));
-  if(!keep.some(x=>x.role==='admin'))return;
-  const gone=users.filter(bad).map(x=>x.user),pend=(L.pending||[]).filter(x=>!bad(x));
-  if(keep.length===users.length&&pend.length===(L.pending||[]).length)return;
-  L.users=keep;L.pending=pend;L.resets=(L.resets||[]).filter(r=>!gone.includes(r.user));
-  setLogin(L);
-  const s=sess();if(s&&gone.includes(s.user))setSess(null);
+  if(enforceOwner(L))setLogin(L);
+  const sx=sess();if(sx){const u=(L.users||[]).find(x=>x.user===sx.user);if(!u)setSess(null);else if(u.role!==sx.role)setSess({user:u.user,role:u.role});}
+}
+/* Owner recovery: needs the owner setup code. Sets a new passcode for the owner, keeps all other users, companies and data. */
+function showOwnerRecovery(){
+  const err=h('div',{style:'color:var(--bad);min-height:1.4em'}),r={code:'',a:'',b:''};
+  const form=h('form',{onsubmit:async e=>{e.preventDefault();err.textContent='';
+    if(Date.now()<until){err.textContent='Too many tries. Wait '+Math.ceil((until-Date.now())/1000)+'s.';return;}
+    if((await sha256Hex(r.code))!==SETUP_HASH){fails++;if(fails>=5){until=Date.now()+30000;fails=0;}err.textContent='Wrong owner setup code.';return;}
+    if(r.a.length<4){err.textContent='Passcode needs 4+ characters.';return;}
+    if(r.a!==r.b){err.textContent='The passcodes differ.';return;}
+    const L=getLogin()||{users:[],pending:[],mail:{}};L.users=L.users||[];
+    const salt=rnd(),hash=await hashPass(r.a,salt);let o=L.users.find(isOwner);
+    if(o){o.salt=salt;o.hash=hash;o.role='admin';}
+    else{const clash=L.users.find(x=>x.user.toLowerCase()===OWNER_USER);if(clash)clash.user=clash.user+'-old';L.users.unshift({user:OWNER_USER,email:OWNER_EMAIL,role:'admin',salt,hash});o=L.users[0];}
+    enforceOwner(L);L.resets=(L.resets||[]).filter(x=>x.user!==o.user);
+    if(!setLogin(L)){err.textContent='Could not save. Browser storage is blocked.';return;}
+    setSess({user:o.user,role:'admin'});fails=0;boot();}},
+    h('h1',null,'Owner recovery'),h('p',{class:'mut'},'Sets a new passcode for '+OWNER_EMAIL+' and makes it the only administrator. Other users, companies and data are kept.'),
+    fld('Owner setup code',r,'code',{type:'password'}),fld('New passcode (4+ characters)',r,'a',{type:'password'}),fld('Repeat passcode',r,'b',{type:'password'}),err,
+    h('button',{class:'primary',type:'submit'},'Recover owner login'),h('button',{type:'button',onclick:showLock},'← Back to login'));
+  lockWrap(form);
+}
+/* Whole-browser transfer: login, every company and all settings, so two computers can hold the same data. */
+function exportFull(){const keys={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('erp.')&&k!=='erp.sess')keys[k]=localStorage.getItem(k);}}catch(e){}return {app:'erp-full-backup',version:1,date:new Date().toISOString(),keys};}
+function importFull(b){
+  if(!b||b.app!=='erp-full-backup'||!b.keys||typeof b.keys!=='object')throw new Error('bad');
+  const ks=Object.keys(b.keys).filter(k=>/^erp\.[A-Za-z0-9_.-]+$/.test(k)&&k!=='erp.sess'&&typeof b.keys[k]==='string');
+  if(!ks.length)throw new Error('empty');
+  const old=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('erp.'))old.push(k);}
+  old.forEach(k=>localStorage.removeItem(k));ks.forEach(k=>localStorage.setItem(k,b.keys[k]));return ks.length;
 }
 function boot(){
   purgeBlocked();
