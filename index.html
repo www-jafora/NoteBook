@@ -486,7 +486,7 @@ function showForgot(step,email0){
 
 /* ================= shell and router ================= */
 const NAV=[
- ['','dash',[['#/dash','Dashboard']]],
+ ['','dash',[['#/dash','Dashboard'],['#/import','Import from PDF']]],
  ['Sales','sales',[['#/docs/quote','Quotations'],['#/docs/so','Sales orders'],['#/docs/invoice','Invoices'],['#/docs/credit','Credit notes'],['#/payments/in','Receipts'],['#/contacts/customer','Customers']]],
  ['Purchases','purch',[['#/docs/po','Purchase orders'],['#/docs/bill','Supplier bills'],['#/docs/debit','Debit notes'],['#/payments/out','Payments'],['#/contacts/supplier','Suppliers']]],
  ['Inventory','inv',[['#/products','Products & services'],['#/stock','Stock & valuation']]],
@@ -499,7 +499,7 @@ const NAV=[
 ];
 const CREATE={'#/docs/quote':'#/doc/new/quote','#/docs/so':'#/doc/new/so','#/docs/invoice':'#/doc/new/invoice','#/docs/credit':'#/doc/new/credit','#/payments/in':'#/payments/in?new','#/contacts/customer':'#/contacts/customer?new','#/docs/po':'#/doc/new/po','#/docs/bill':'#/doc/new/bill','#/docs/debit':'#/doc/new/debit','#/payments/out':'#/payments/out?new','#/contacts/supplier':'#/contacts/supplier?new','#/products':'#/products?new','#/stock':'#/stock?new','#/expenses':'#/expenses?new','#/coa':'#/coa?new','#/journal':'#/journal?new','#/employees':'#/employees?new','#/payroll':'#/payroll?new','#/assets':'#/assets?new','#/leads':'#/leads?new','#/companies':'#/companies?new'};
 const ROUTE_MOD=r=>{const k=r.split('/')[1];if(k==='docs'||k==='doc'){const t=r.split('/')[2];return DT[t]?DT[t].mod:'sales';}
-  return ({dash:'dash',payments:'sales',contacts:'sales',contact:'sales',products:'inv',stock:'inv',banking:'bank',expenses:'bank',coa:'acc',journal:'acc',ledger:'acc',reports:'rep',employees:'hr',payroll:'hr',assets:'hr',leads:'crm',settings:'set',templates:'tpl',users:'users',data:'set',companies:'set'})[k]||'dash';};
+  return ({dash:'dash',import:'dash',payments:'sales',contacts:'sales',contact:'sales',products:'inv',stock:'inv',banking:'bank',expenses:'bank',coa:'acc',journal:'acc',ledger:'acc',reports:'rep',employees:'hr',payroll:'hr',assets:'hr',leads:'crm',settings:'set',templates:'tpl',users:'users',data:'set',companies:'set'})[k]||'dash';};
 let curHash='';
 function shell(){
   const s=sess(),L=getLogin();
@@ -514,7 +514,7 @@ function shell(){
   const top=h('div',{class:'top'},h('button',{class:'menu',type:'button',onclick:()=>side.classList.toggle('open'),'aria-label':'Menu'},'☰'),
     h('div',{class:'search'},sInp,sr),coSel,h('div',{class:'grow'}),
     h('select',{style:'width:auto','aria-label':'New',onchange:e=>{const v=e.target.value;e.target.value='';if(v)location.hash=v;}},
-      [['','+ New…'],['#/doc/new/invoice','Invoice'],['#/doc/new/quote','Quotation'],['#/doc/new/bill','Supplier bill'],['#/doc/new/po','Purchase order'],['#/contacts/customer?new','Customer'],['#/products?new','Product'],['#/expenses?new','Expense'],['#/doc/new/so','Sales order'],['#/doc/new/credit','Credit note'],['#/doc/new/debit','Debit note'],['#/payments/in?new','Receipt voucher'],['#/payments/out?new','Payment voucher'],['#/contacts/supplier?new','Supplier'],['#/journal?new','Journal voucher'],['#/employees?new','Employee'],['#/assets?new','Fixed asset'],['#/leads?new','Lead'],['#/companies?new','Company']].map(([v,l])=>{const o=h('option',null,l);o.value=v;return o;})),
+      [['','+ New…'],['#/doc/new/invoice','Invoice'],['#/doc/new/quote','Quotation'],['#/doc/new/bill','Supplier bill'],['#/doc/new/po','Purchase order'],['#/contacts/customer?new','Customer'],['#/products?new','Product'],['#/expenses?new','Expense'],['#/doc/new/so','Sales order'],['#/doc/new/credit','Credit note'],['#/doc/new/debit','Debit note'],['#/payments/in?new','Receipt voucher'],['#/payments/out?new','Payment voucher'],['#/contacts/supplier?new','Supplier'],['#/journal?new','Journal voucher'],['#/employees?new','Employee'],['#/assets?new','Fixed asset'],['#/leads?new','Lead'],['#/companies?new','Company'],['#/import','Import from PDF']].map(([v,l])=>{const o=h('option',null,l);o.value=v;return o;})),
     h('button',{type:'button',onclick:()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('erp.theme',t);}catch(e){}}},'Theme'),
     L&&s?h('span',{class:'mut'},s.user+' · '+s.role):null,
     L&&s?h('button',{type:'button',onclick:()=>{setSess(null);showLock();}},'Log out'):null);
@@ -565,7 +565,7 @@ PAGES.dash=()=>{
   const top={};docs.filter(d=>d.type==='invoice').forEach(d=>{top[d.contactName||'(none)']=(top[d.contactName||'(none)']||0)+docCalc(d).netB;});
   const tops=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5),mxT=Math.max(1,...tops.map(x=>x[1]));
   const cur=BASE();
-  return [h('div',{class:'bar'},h('h2',null,'Dashboard · '+curCo().code),h('div',{class:'btns'},mk('+ Invoice',()=>location.hash='#/doc/new/invoice','primary'),mk('+ Quotation',()=>location.hash='#/doc/new/quote'),mk('+ Bill',()=>location.hash='#/doc/new/bill'),mk('Receive payment',()=>payDialog({side:'s',dir:'in'})),mk('+ Expense',()=>location.hash='#/expenses?new'))),
+  return [h('div',{class:'bar'},h('h2',null,'Dashboard · '+curCo().code),h('div',{class:'btns'},mk('+ Invoice',()=>location.hash='#/doc/new/invoice','primary'),mk('+ Quotation',()=>location.hash='#/doc/new/quote'),mk('+ Bill',()=>location.hash='#/doc/new/bill'),mk('Receive payment',()=>payDialog({side:'s',dir:'in'})),mk('+ Expense',()=>location.hash='#/expenses?new'),mk('Import PDF',()=>location.hash='#/import'))),
     h('div',{class:'kpis'},kpi('Sales this month ('+cur+')',money(mSales),'g'),kpi('Purchases this month',money(mBuy)),kpi('Net profit this month',money(pl.net),pl.net<0?'r':'g'),kpi('Receivable (customers owe you)',money(ar),'o'),kpi('Payable (you owe suppliers)',money(ap),'o'),kpi('Cash & bank balance',money(cash),cash<0?'r':''),kpi('VAT due (negative = refund)',money(vat)),kpi('Low or negative stock items',String(low),low?'r':'g')),
     h('div',{class:'cols2'},
       h('div',{class:'card'},h('h3',null,'Last 6 months'),barChart(labels,[{n:'Sales',v:sv},{n:'Purchases',v:pv},{n:'Expenses',v:ev}],['#2447b3','#c47a00','#b3261e']),h('div',{class:'mut'},'Blue sales · amber purchases · red total expenses (excl. VAT)')),
@@ -595,7 +595,7 @@ PAGES.docs=([type])=>{
       tbl(cols,data,{onRow:i=>location.hash='#/doc/'+rows[i].id,empty:'No '+t.pl.toLowerCase()+' yet.'})));
   };
   const states=post=>post?['Draft','Unpaid','Partly paid','Paid','Overdue','Void']:['Draft','Open','Accepted','Rejected','Converted','Void'];
-  return [...page(t.pl,[mk('+ New '+t.n.toLowerCase(),()=>location.hash='#/doc/new/'+type,'primary')]),
+  return [...page(t.pl,[mk('Import PDF',()=>{IMPT=type;location.hash='#/import';}),mk('+ New '+t.n.toLowerCase(),()=>location.hash='#/doc/new/'+type,'primary')]),
     h('div',{class:'card'},h('div',{class:'filters'},
       h('label',null,'Search',h('input',{type:'search',value:f.q,oninput:e=>{f.q=e.target.value;draw();}})),
       h('label',null,'Status',h('select',{onchange:e=>{f.st=e.target.value;draw();}},['',...states(t.post)].map(x=>{const o=h('option',null,x||'All');o.value=x;if(x===f.st)o.selected=true;return o;}))),
@@ -1150,29 +1150,50 @@ PAGES.templates=([type])=>{
 
 /* ================= companies ================= */
 function companyDialog(c){
-  const all=getCos();
-  const r=c?{code:c.code,name:c.id===CUR?S().name:c.name}:{code:String(Math.max(1000,...all.map(x=>parseInt(x.code,10)||0))+1),name:'',vat:'',cur:BASE(),copy:true};
+  const all=getCos(),isNew=!c;
+  /* the saved details of the company being edited (the open company, or a closed one read from storage) */
+  let saved={};
+  if(c){if(c.id===CUR)saved=clone(DB.settings.company||{});else{try{saved=(JSON.parse(localStorage.getItem(coPrefix(c.id)+'settings')||'{}').company)||{};}catch(e){}}}
+  const d0={...DEF_SET,...saved};
+  const r={code:c?c.code:String(Math.max(1000,...all.map(x=>parseInt(x.code,10)||0))+1),name:c?(c.id===CUR?S().name:c.name):'',
+    vat:isNew?'':d0.vat||'',cr:isNew?'':d0.cr||'',address:isNew?'':d0.address||'',phone:isNew?'':d0.phone||'',email:isNew?'':d0.email||'',website:isNew?'':d0.website||'',
+    cur:isNew?BASE():d0.cur,vatRate:isNew?S().vatRate:d0.vatRate,dueDays:isNew?S().dueDays:d0.dueDays,bankInfo:isNew?'':d0.bankInfo||'',terms:isNew?S().terms:d0.terms||'',
+    logo:isNew?'':d0.logo||'',copy:true};
   return dialog(c?'Edit company':'New company',close=>{const err=h('div',{style:'color:var(--bad)'});
+    const lg=h('img',{src:r.logo,hidden:!r.logo,style:'max-height:70px;max-width:260px;background:#fff;padding:4px;border:1px solid var(--line)',alt:'Logo'});
+    const logoIn=h('input',{type:'file',accept:'image/*',hidden:true,onchange:()=>{const f=logoIn.files[0];logoIn.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,500/im.width),cv=document.createElement('canvas');cv.width=im.width*sc;cv.height=im.height*sc;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);r.logo=cv.toDataURL('image/png');lg.src=r.logo;lg.hidden=false;};im.src=rd.result;};rd.readAsDataURL(f);}});
     return h('div',{class:'sect',style:'border:0;padding:0'},
-      h('div',{class:'grid'},fld('Company code',r,'code',{}),fld('Company name',r,'name',{cls:'w2'}),
-        ...(c?[]:[fld('VAT number',r,'vat',{}),fld('Base currency',r,'cur',{options:CURS}),fld('Copy settings, logo and templates from the open company',r,'copy',{check:1,cls:'full'})])),
-      h('div',{class:'note'},'The code appears in the Company column of every voucher. If you change it later, every voucher updates automatically. Each company has its own separate customers, products, vouchers and accounts.'),err,
+      h('h3',null,'Identity'),
+      h('div',{class:'grid'},fld('Company code',r,'code',{}),fld('Company name',r,'name',{cls:'w2'}),fld('VAT number',r,'vat',{}),fld('Commercial reg. no.',r,'cr',{})),
+      h('h3',null,'Address and contact'),
+      h('div',{class:'grid'},fld('Address',r,'address',{area:1,rows:2,cls:'full'}),fld('Phone',r,'phone',{}),fld('Email',r,'email',{type:'email'}),fld('Website',r,'website',{cls:'w2'})),
+      h('h3',null,'Accounting'),
+      h('div',{class:'grid'},isNew?fld('Base currency',r,'cur',{options:CURS}):fld('Base currency (fixed once the company exists)',r,'cur',{ro:true}),fld('Default VAT %',r,'vatRate',{num:1}),fld('Default payment terms (days)',r,'dueDays',{num:1}),
+        fld('Bank details printed on sales documents',r,'bankInfo',{area:1,rows:2,cls:'full'}),fld('Default terms on sales documents',r,'terms',{area:1,rows:2,cls:'full'})),
+      h('h3',null,'Logo'),
+      h('div',{class:'btns'},lg,mk('Upload logo',()=>logoIn.click()),mk('Remove logo',()=>{r.logo='';lg.hidden=true;}),logoIn),
+      isNew?fld('Also copy numbering, exchange rates and document templates from the open company',r,'copy',{check:1,cls:'full'}):null,
+      h('div',{class:'note'},'The code appears in the Company column of every voucher. If you change it later, every voucher updates automatically. Each company has its own separate customers, products, vouchers and accounts. More options (document prefixes, exchange rates) are in Company & numbering after you open the company.'),err,
       h('div',{class:'btns end'},mk('Cancel',close),mk('Save',()=>{
         const code=String(r.code).trim(),name=String(r.name).trim();
         if(!/^[A-Za-z0-9_-]+$/.test(code)){err.textContent='The code may use letters, numbers, - and _ only.';return;}
         if(!name){err.textContent='Enter the company name.';return;}
+        if(String(r.email).trim()&&!validEmail(r.email)){err.textContent='Enter a valid email, or leave it empty.';return;}
         const cos=getCos();
         if(cos.some(x=>x.id!==(c&&c.id)&&x.code.toLowerCase()===code.toLowerCase())){err.textContent='This code is already used by another company.';return;}
+        const det={name,vat:String(r.vat).trim(),cr:String(r.cr).trim(),address:r.address,phone:String(r.phone).trim(),email:String(r.email).trim(),website:String(r.website).trim(),
+          vatRate:r.vatRate,dueDays:r.dueDays,bankInfo:r.bankInfo,terms:r.terms,logo:r.logo};
         if(c){
           const x=cos.find(z=>z.id===c.id);x.code=code;x.name=name;saveCos(cos);
-          if(c.id===CUR){const s0=clone(DB.settings.company||{});s0.name=name;put('settings',s0,'company');}
-          else{try{const k=coPrefix(c.id)+'settings',st=JSON.parse(localStorage.getItem(k)||'{}');if(st.company){st.company.name=name;localStorage.setItem(k,JSON.stringify(st));}}catch(e){}}
+          if(c.id===CUR){put('settings',{...clone(DB.settings.company||{}),...det},'company');_S=null;}
+          else{try{const k=coPrefix(c.id)+'settings',st=JSON.parse(localStorage.getItem(k)||'{}');st.company={...(st.company||{}),...det,id:'company',updatedAt:Date.now()};localStorage.setItem(k,JSON.stringify(st));}catch(e){toast('Could not save the details.',1);return;}}
           close();toast('Company saved. All voucher columns now show '+code+'.');shell();route();
         }else{
-          const base=r.copy?clone(DB.settings.company||{}):{};delete base.id;
+          const open=clone(DB.settings.company||{}),base=r.copy?{prefix:open.prefix,rates:open.rates,tpl:open.tpl}:{};
+          Object.keys(base).forEach(k=>{if(base[k]===undefined)delete base[k];});
           const id='c'+Date.now().toString(36);cos.push({id,code,name});if(!saveCos(cos))return;
           setActive(id);loadAll();ensureCoa();
-          put('settings',{...base,name,vat:r.vat,cur:r.cur,cr:'',address:'',phone:'',email:'',website:''},'company');
+          put('settings',{...base,...det,cur:r.cur},'company');
           close();toast('Company '+code+' created and opened.');shell();if(location.hash==='#/dash')route();else location.hash='#/dash';
         }},'primary')));},1);
 }
@@ -1356,8 +1377,336 @@ PAGES.data=()=>{
     h('div',{class:'card'},h('h3',null,'Other'),h('div',{class:'btns'},mk('Load sample data',()=>{loadSample();toast('Sample data added.');route();}),confirmBtn('Delete ALL data',()=>{COLS.forEach(c=>{DB[c]={};persist(c);});ensureCoa();_S=null;toast('All data deleted.');boot();})),h('p',{class:'mut'},'Deleting cannot be undone. Download a backup first.'))];
 };
 
+/* ================= PDF import ================= */
+/* Reads the text of a PDF in the browser (pdf.js, loaded on first use), guesses the document type, party, dates and
+   line items, then shows a review screen. Nothing is saved until you press Create. Scanned pictures have no text to read. */
+const PDFJS_BASE='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let _pdfP=null,IMPT='';
+function loadPdfJs(){
+  if(_pdfP)return _pdfP;
+  const fail=()=>new Error('Could not load the PDF reader. Check the internet connection and try again.');
+  _pdfP=new Promise((res,rej)=>{
+    if(window.pdfjsLib){res(window.pdfjsLib);return;}
+    const sc=document.createElement('script');sc.src=PDFJS_BASE+'pdf.min.js';
+    sc.onload=async()=>{try{
+      const t=await (await fetch(PDFJS_BASE+'pdf.worker.min.js')).text();
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));
+      res(window.pdfjsLib);}catch(e){rej(fail());}};
+    sc.onerror=()=>rej(fail());
+    document.head.append(sc);
+  });
+  _pdfP.catch(()=>{_pdfP=null;});
+  return _pdfP;
+}
+async function pdfLines(file){
+  const lib=await loadPdfJs(),buf=await file.arrayBuffer();
+  const pdf=await lib.getDocument({data:buf}).promise,out=[];let chars=0;const pages=Math.min(pdf.numPages,30);
+  for(let p=1;p<=pages;p++){
+    const pg=await pdf.getPage(p),tc=await pg.getTextContent();
+    const items=tc.items.filter(i=>i.str&&i.str.trim()!=='').map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,hh:Math.abs(i.transform[3])||10}));
+    chars+=items.reduce((a,i)=>a+i.s.length,0);
+    items.sort((a,b)=>b.y-a.y||a.x-b.x);
+    const rows=[];
+    items.forEach(i=>{const r=rows.find(q=>Math.abs(q.y-i.y)<=Math.max(2,i.hh*0.45));if(r)r.it.push(i);else rows.push({y:i.y,it:[i]});});
+    rows.sort((a,b)=>b.y-a.y);
+    rows.forEach(r=>{
+      r.it.sort((a,b)=>a.x-b.x);
+      const cells=[];let last=null;
+      r.it.forEach(i=>{
+        const gap=last?i.x-(last.x+last.w):0;
+        if(last&&gap<=Math.max(4,i.hh*0.6)){last.s+=((gap>1.2&&!/\s$/.test(last.s)&&!/^\s/.test(i.s))?' ':'')+i.s;last.w=i.x+i.w-last.x;}
+        else{last={s:i.s,x:i.x,w:i.w,hh:i.hh};cells.push(last);}
+      });
+      const row=cells.map(c=>c.s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/٫/g,'.').replace(/٬/g,',').replace(/\s+/g,' ').trim()).filter(Boolean);
+      if(row.length)out.push(row);
+    });
+  }
+  return {lines:out,pages,scanned:chars<20*pages};
+}
+const isNumCell=c=>/^[\(\-]?\s*(?:SAR|SR|USD|AED|EUR|GBP|\$|€|£)?\s*\d[\d,.]*\s*%?\)?\s*(?:SAR|SR|USD|AED|EUR|GBP)?$/i.test(String(c).trim());
+const cellNum=c=>{const t=String(c).trim(),neg=/^\(.*\)$/.test(t)||/^-/.test(t),v=N(t.replace(/[^\d.,]/g,''));return neg?-v:v;};
+const r4=n=>Math.round((n+Number.EPSILON)*10000)/10000;
+const HK=[['idx',/^(#|no\.?|sr\.?|s\/n|sl\.?|sn|م|ر\.م|الرقم|مسلسل)$/i],
+  ['code',/(item\s*(code|no|#)|\bcode\b|\bsku\b|part\s*(no|#)?|الرمز|الكود|رمز|كود)/i],
+  ['gross',/((incl|inc\.?|with|after).{0,8}(vat|tax))|((vat|tax).{0,8}(incl|inclusive))|gross/i],
+  ['desc',/(description|item|particulars|product|service|details|name|الوصف|البيان|الصنف|المنتج|التفاصيل)/i],
+  ['qty',/(qty|quantity|qnty|الكمية|كمية)/i],
+  ['unit',/^(unit|uom|units|الوحدة|وحدة)$/i],
+  ['price',/(unit\s*price|price|rate|سعر|السعر)/i],
+  ['disc',/(disc|خصم)/i],
+  ['tax',/(vat|tax|ضريبة)/i],
+  ['amount',/(amount|total|line\s*total|net|المبلغ|الإجمالي|الاجمالي|المجموع)/i]];
+const hk=c=>{const t=String(c).trim();for(const [k,re] of HK)if(re.test(t))return k;return null;};
+const UNIT_RE=/^(pcs?|pieces?|nos?|ea|each|unit|units|set|sets|box(es)?|kg|g|m|mtr|meter|ltr|l|hrs?|hours?|job|lot|pack|roll|bag|carton|ctn|day|days|month|months|حبة|قطعة|وحدة)$/i;
+const END_RE=/^(sub\s*-?\s*total|total|grand\s*total|total\s*(amount|vat|tax|due)|vat|tax|amount\s*due|balance(\s*due)?|net\s*(amount|total|payable)|المجموع|الإجمالي|الاجمالي|ضريبة|مجموع)/i;
+const taxRateOf=(cell,vr,net)=>{ /* the cell may hold a rate (15 or 15%) or a tax amount */
+  if(cell.pct)return cell.v;
+  if(net>0){const rr=cell.v/net*100;if([vr,15,5,0].some(t=>Math.abs(rr-t)<0.7)&&Math.abs(cell.v-vr)>1e-9)return [vr,15,5,0].find(t=>Math.abs(rr-t)<0.7);
+    if(cell.v<=100)return cell.v;return Math.round(rr*100)/100;}
+  return cell.v<=100?cell.v:0;
+};
+function parseRow(cells,keys,numOrder,vr,needOk){
+  const it={code:'',desc:'',spec:'',qty:'',unit:'',price:'',disc:'',tax:'',amt:null,gross:null,ok:false};
+  let cs=cells.slice(),tx=null;
+  if(keys&&cs.length===keys.length&&keys.every(Boolean)){
+    keys.forEach((k,i)=>{const c=cs[i];if(k==='idx')return;
+      if(k==='code')it.code=c;else if(k==='desc')it.desc=c;else if(k==='unit')it.unit=c;
+      else if(isNumCell(c)){const v=cellNum(c);if(k==='qty')it.qty=v;else if(k==='price')it.price=v;else if(k==='disc')it.disc=v;else if(k==='tax')tx={v,pct:/%/.test(c)};else if(k==='amount')it.amt=v;else if(k==='gross')it.gross=v;}});
+    if(it.qty===''&&it.price!==''&&it.amt!=null&&it.price>0)it.qty=r4(it.amt/it.price);
+    if(it.qty==='')it.qty=1;
+    if(it.price===''&&it.amt!=null)it.price=r4(it.amt/(N(it.qty)||1));
+    if(it.price==='')return null;
+    it.ok=true;
+  }else{
+    if(cs.length>2&&/^\d{1,3}$/.test(cs[0])&&!isNumCell(cs[1]))cs.shift();
+    const nums=[],txts=[];
+    cs.forEach(c=>{if(isNumCell(c))nums.push({v:cellNum(c),pct:/%/.test(c)});else txts.push(c);});
+    const pcts=nums.filter(n=>n.pct),pl=nums.filter(n=>!n.pct);
+    pcts.forEach(p=>{if(Math.abs(p.v-vr)<1e-9||p.v===15||p.v===5||p.v===0)tx={v:p.v,pct:true};else it.disc=p.v;});
+    let q=null,p=null,a=null,used=[];
+    if(numOrder&&numOrder.length===pl.length){
+      numOrder.forEach((k,i)=>{const n=pl[i];if(k==='qty')q=n.v;else if(k==='price')p=n.v;else if(k==='disc')it.disc=n.v;else if(k==='tax')tx={v:n.v,pct:false};else if(k==='amount')a=n.v;else if(k==='gross')it.gross=n.v;});
+      it.ok=q!=null&&p!=null;
+    }else{
+      let found=false;
+      for(let i=0;i<pl.length&&!found;i++)for(let j=0;j<pl.length&&!found;j++){
+        if(i===j||!(pl[i].v>0)||!(pl[j].v>0))continue;
+        const tg=pl[i].v*pl[j].v;
+        for(let k=0;k<pl.length;k++){if(k===i||k===j)continue;
+          const tol=Math.max(0.02,tg*0.005);
+          if(Math.abs(pl[k].v-tg)<=tol||Math.abs(pl[k].v-tg*(1+vr/100))<=Math.max(0.02,tg*0.005*(1+vr/100))){q=pl[i].v;p=pl[j].v;a=pl[k].v;used=[i,j,k];found=true;break;}}
+      }
+      if(found){it.ok=true;pl.forEach((n,i)=>{if(used.includes(i))return;if(!tx&&(n.v===vr||n.v===15||n.v===5||n.v===0))tx={v:n.v,pct:true};else if(!tx&&q*p>0)tx={v:n.v,pct:false};});}
+      else if(pl.length>=3){q=pl[0].v;p=pl[1].v;a=pl[pl.length-1].v;}
+      else if(pl.length===2){if(pl[0].v===pl[1].v){q=1;p=pl[0].v;}else{q=pl[0].v;p=pl[1].v;}}
+      else if(pl.length===1){q=1;p=pl[0].v;}
+    }
+    if(q==null||p==null)return null;
+    it.qty=q;it.price=p;it.amt=a;
+    let ui=txts.findIndex(t=>UNIT_RE.test(t));if(ui>=0)it.unit=txts.splice(ui,1)[0];
+    if(txts.length>=2&&txts[0].length<=16&&!/\s/.test(txts[0])&&/\d/.test(txts[0]))it.code=txts.shift();
+    it.desc=txts.join(' ');
+  }
+  if(needOk&&!it.ok)return null;
+  if(!String(it.desc).trim())return null;
+  const net=N(it.qty)*N(it.price)*(1-Math.min(100,N(it.disc))/100);
+  if(tx)it.tax=String(taxRateOf(tx,vr,net));
+  return {code:it.code,desc:it.desc,spec:'',qty:String(r4(N(it.qty))),unit:it.unit||'pcs',price:String(r4(N(it.price))),disc:it.disc===''?'':String(it.disc),tax:it.tax,pid:'',acct:'',amt:it.amt,gross:it.gross};
+}
+function extractItems(lines,vr){
+  let hi=-1,keys=null;
+  for(let i=0;i<lines.length;i++){const ks=lines[i].map(hk),set=new Set(ks.filter(Boolean));
+    if(lines[i].length>=3&&set.size>=3&&(set.has('desc')||set.has('code'))&&(set.has('qty')||set.has('price')||set.has('amount'))){hi=i;keys=ks;break;}}
+  const numOrder=keys?keys.filter(k=>['qty','price','disc','tax','amount','gross'].includes(k)):null,items=[];
+  for(let i=hi+1;i<lines.length;i++){
+    const cells=lines[i].map(c=>c.trim()).filter(Boolean);if(!cells.length)continue;
+    const nn=cells.filter(isNumCell).length,ft=cells.find(c=>!isNumCell(c))||'';
+    if(END_RE.test(ft)&&nn<=2){if(items.length)break;continue;}
+    if(hi>=0&&nn===0){if(items.length&&!/page\s*\d|^\d+\s*\/\s*\d+$/i.test(cells.join(' ')))items[items.length-1].spec+=(items[items.length-1].spec?'\n':'')+cells.join(' ');continue;}
+    if(nn===0)continue;
+    const row=parseRow(cells,keys,numOrder,vr,hi<0);
+    if(row)items.push(row);
+  }
+  return items;
+}
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const isoD=(y,m,d)=>(m>=1&&m<=12&&d>=1&&d<=31)?y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'):'';
+function pdfDate(s){
+  let m=s.match(/\b(20\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/);if(m)return isoD(+m[1],+m[2],+m[3]);
+  m=s.match(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d{2}|\d{2})\b/);if(m){let y=+m[3],d=+m[1],mo=+m[2];if(y<100)y+=2000;if(mo>12&&d<=12)[d,mo]=[mo,d];return isoD(y,mo,d);}
+  m=s.match(/\b(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3})[a-z]*\.?,?[\s-]+(20\d{2})\b/);if(m&&MON[m[2].toLowerCase()])return isoD(+m[3],MON[m[2].toLowerCase()],+m[1]);
+  m=s.match(/\b([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})\b/);if(m&&MON[m[1].toLowerCase()])return isoD(+m[3],MON[m[1].toLowerCase()],+m[2]);
+  return '';
+}
+function findParty(lines,side,ourNm){
+  const re=side==='s'?/^(?:bill(?:ed)?\s*to|sold\s*to|customer(?:\s*name)?|client|buyer|invoice\s*to|deliver(?:y)?\s*to|ship\s*to|اسم\s*العميل|العميل|المشتري)\s*[:\-]?\s*(.*)$/i
+                      :/^(?:supplier(?:\s*name)?|vendor|seller|sold\s*by|bill\s*from|المورد|البائع|اسم\s*المورد)\s*[:\-]?\s*(.*)$/i;
+  const re2=side==='s'?/^to\s*:\s*(.*)$/i:/^from\s*:\s*(.*)$/i;
+  const bad=v=>!v||isNumCell(v)||v.toLowerCase()===ourNm||/^(invoice|tax invoice|quotation|quote|date|no\b|vat\b)/i.test(v);
+  for(let i=0;i<lines.length;i++)for(let j=0;j<lines[i].length;j++){
+    const c=lines[i][j].trim(),m=c.match(re)||c.match(re2);if(!m)continue;
+    let v=(m[1]||'').trim();if(!v)v=(lines[i][j+1]||'').trim();if(!v&&lines[i+1])v=(lines[i+1][0]||'').trim();
+    if(!bad(v))return v;}
+  if(side==='p'){for(let i=0;i<Math.min(3,lines.length);i++){const v=(lines[i][0]||'').trim();if(!bad(v)&&!/invoice|quotation|bill|order|tax|فاتورة/i.test(v))return v;}}
+  return '';
+}
+function parsePdfDoc(lines){
+  const s=S(),vr=N(s.vatRate),flat=lines.map(c=>c.join('  ')),text=flat.join('\n'),head=flat.slice(0,20).join(' ').toLowerCase();
+  const R={type:'invoice',contactName:'',no:'',date:'',due:'',cur:BASE(),lines:[],pdfTotal:null,pdfTax:null,inclusive:false,text,vatNos:[],cpVat:'',guess:''};
+  /* what kind of document is it */
+  const kinds=[['credit',/credit\s*note|إشعار\s*دائن/],['debit',/debit\s*note|إشعار\s*مدين/],['po',/purchase\s*order|أمر\s*شراء/],['so',/sales\s*order|أمر\s*بيع/],['quote',/quotation|\bquote\b|proforma|عرض\s*سعر/],['invoice',/invoice|فاتورة/]];
+  let kind='invoice';const hit=kinds.find(k=>k[1].test(head))||kinds.find(k=>k[1].test(text.toLowerCase()));if(hit)kind=hit[0];
+  /* are we the seller (our name or VAT in the letterhead) or the buyer? */
+  const nm=(s.name||'').trim().toLowerCase(),vt=(s.vat||'').replace(/\s/g,'');let ourIdx=-1;
+  flat.forEach((l,i)=>{if(ourIdx>=0)return;const ll=l.toLowerCase();if((nm.length>2&&nm!=='my company'&&ll.includes(nm))||(vt&&l.replace(/\s/g,'').includes(vt)))ourIdx=i;});
+  const weSell=ourIdx>=0?ourIdx<8:null;
+  let type=kind;
+  if(weSell===false){if(kind==='invoice')type='bill';else if(kind==='credit')type='debit';else if(kind==='so')type='po';}
+  else if(weSell===true){if(kind==='po')type='so';else if(kind==='debit')type='credit';}
+  R.type=type;R.guess=DT[type].n;
+  const side=DT[type].side;
+  /* number, dates, currency */
+  const noPats=[/(?:invoice|inv|quotation|quote|order|bill|po|so|document|ref(?:erence)?)\s*(?:no\.?|number|num|#)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-\/_.]*\d[A-Z0-9\-\/_.]*)/i,/(?:\bno\.?|number|#|رقم)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-\/_.]*\d[A-Z0-9\-\/_.]*)/i,/\b([A-Z]{1,4}[-\/]\d{2,}[A-Z0-9\-\/]*)\b/];
+  for(const re of noPats){const m=flat.slice(0,30).join('\n').match(re);if(m){R.no=m[1].replace(/[.\-\/_]+$/,'');break;}}
+  const dl=flat.find(l=>/date|تاريخ/i.test(l)&&!/due|valid|expir|استحقاق/i.test(l)&&pdfDate(l));R.date=dl?pdfDate(dl):pdfDate(text);
+  const dd=flat.find(l=>/due|valid|expir|استحقاق/i.test(l)&&pdfDate(l));R.due=dd?pdfDate(dd):'';
+  const cm=text.match(/\b(SAR|SR|USD|AED|EUR|GBP|KWD|QAR|BHD|OMR|EGP|JOD|CNY|INR|PKR|TRY)\b/)||(/ر\.س|ريال/.test(text)?['','SAR']:null)||(/€/.test(text)?['','EUR']:null)||(/£/.test(text)?['','GBP']:null)||(/\$/.test(text)?['','USD']:null);
+  if(cm){const c=cm[1]==='SR'?'SAR':cm[1];if(CURS.includes(c))R.cur=c;}
+  /* VAT numbers and the other party */
+  R.vatNos=[...new Set(text.replace(/\s/g,'').match(/3\d{13}3/g)||[])];
+  R.cpVat=R.vatNos.find(v=>v!==vt)||'';
+  let party=findParty(lines,side,nm);
+  const cands=list('contacts').filter(c=>side==='s'?c.type!=='supplier':c.type!=='customer');
+  const byVat=R.cpVat&&cands.find(c=>String(c.vat||'').replace(/\s/g,'')===R.cpVat);
+  const byName=party&&cands.find(c=>{const a=c.name.toLowerCase(),b=party.toLowerCase();return a===b||(a.length>3&&b.includes(a))||(b.length>3&&a.includes(b));});
+  R.contactName=(byVat||byName)?(byVat||byName).name:party;
+  /* totals printed on the document */
+  let tot=null,totPlain=null,tax=null;
+  lines.forEach(cells=>{const nums=cells.filter(isNumCell);if(!nums.length||nums.length>2)return;const lab=cells.filter(c=>!isNumCell(c)).join(' ').trim(),v=cellNum(nums[nums.length-1]);
+    if(/(grand\s*total|total\s*(amount|due|payable|incl|with)|amount\s*due|balance\s*due|net\s*payable|الإجمالي\s*(شامل|النهائي)|المجموع\s*الكلي)/i.test(lab)&&!/sub|excl|before|without/i.test(lab))tot=v;
+    else if(/^total(\s*\(.*\))?$|^الإجمالي$|^الاجمالي$/i.test(lab))totPlain=v;
+    else if(/^(total\s*)?(vat|tax)|total\s*vat|ضريبة\s*القيمة|مجموع\s*الضريبة/i.test(lab)&&!/incl/i.test(lab))tax=v;});
+  R.pdfTotal=tot!=null?tot:totPlain;R.pdfTax=tax;
+  /* line items */
+  R.lines=extractItems(lines,vr);
+  const sumNet=R.lines.reduce((a,l)=>a+N(l.qty)*N(l.price)*(1-Math.min(100,N(l.disc))/100),0);
+  let rate=null;
+  if(R.pdfTax!=null){
+    if(R.pdfTax===0)rate=0;
+    else if(sumNet>0){const T=[vr,15,5,0],r1=R.pdfTax/sumNet*100,r2=R.pdfTax/Math.max(0.01,sumNet-R.pdfTax)*100,t1=T.find(t=>Math.abs(r1-t)<0.7),t2=T.find(t=>Math.abs(r2-t)<0.7);
+      if(t1!=null)rate=t1;else if(t2!=null){rate=t2;R.inclusive=true;}else rate=Math.round(r1*100)/100;}
+  }
+  if(rate==null)rate=/vat|tax|ضريبة/i.test(text)?vr:0;
+  R.lines.forEach(l=>{if(l.tax==='')l.tax=String(rate);});
+  if(R.pdfTotal!=null&&!R.inclusive&&sumNet>0){
+    const gross=R.lines.reduce((a,l)=>a+N(l.qty)*N(l.price)*(1-Math.min(100,N(l.disc))/100)*(1+N(l.tax)/100),0);
+    if(Math.abs(gross-R.pdfTotal)>0.5&&Math.abs(sumNet-R.pdfTotal)<=0.5&&R.lines.some(l=>N(l.tax)>0))R.inclusive=true;
+  }
+  R.lines.forEach(l=>{delete l.amt;delete l.gross;});
+  return R;
+}
+/* ---- review screen and creation ---- */
+function createFromPdf(r){
+  const types=Object.keys(r.types).filter(t=>r.types[t]&&DT[t]);
+  if(!types.length){toast('Tick at least one document type.',1);return null;}
+  const nm=String(r.contactName||'').trim();
+  if(r.issue&&!nm){toast('Type the customer or supplier name before issuing.',1);return null;}
+  const ls=r.lines.filter(l=>String(l.desc||'').trim()||N(l.price)).map(l=>clone(l));
+  if(!ls.length){toast('Add at least one line with an item and price.',1);return null;}
+  const prods=list('products');
+  ls.forEach(l=>{
+    const key=String(l.desc).trim().toLowerCase(),code=String(l.code||'').trim().toLowerCase();
+    let p=prods.find(x=>(code&&x.sku&&x.sku.toLowerCase()===code)||x.name.trim().toLowerCase()===key);
+    if(!p&&r.newProducts&&key){p=put('products',{type:'goods',name:String(l.desc).trim(),sku:l.code||'',unit:l.unit||'pcs',cost:'',price:'',tax:l.tax||S().vatRate,category:'',hs:'',spec:''});if(p)prods.push(p);}
+    if(p){l.pid=p.id;l.code=l.code||p.sku||'';l.unit=l.unit||p.unit||'pcs';}
+    if(r.inclusive)l.price=String(r4(N(l.price)/(1+N(l.tax)/100)));
+  });
+  const sides=[...new Set(types.map(t=>DT[t].side))],want=sides.length===2?'both':sides[0]==='s'?'customer':'supplier';
+  let c=null;
+  if(nm){
+    c=list('contacts').find(x=>x.name.trim().toLowerCase()===nm.toLowerCase());
+    if(c){if(c.type!==want&&c.type!=='both'){c.type='both';put('contacts',c,c.id);}}
+    else c=put('contacts',{type:want,name:nm,vat:r.vatNo||'',phone:'',email:'',address:'',opening:'',terms:''});
+    if(!c)return null;
+  }
+  const ids=[];
+  for(const t of types){
+    const d=newDoc(t);
+    d.contactId=c?c.id:'';d.contactName=nm;d.date=r.date||today();
+    d.due=r.due||addDays(d.date,N(c&&c.terms!==''&&c.terms!=null?c.terms:S().dueDays));
+    d.cur=r.cur||BASE();d.rate=r.rate||'';d.ref=r.ref||'';d.notes=r.notes||'';d.lines=clone(ls);
+    d.status=r.issue?'open':'draft';
+    if(r.useNo&&r.no&&!list('docs').some(x=>x.type===t&&x.no.trim().toLowerCase()===r.no.trim().toLowerCase()))d.no=r.no.trim();
+    const sv=put('docs',d);if(!sv)return ids.length?ids:null;
+    bumpNo(t,sv.no);ids.push(sv.id);
+  }
+  return ids;
+}
+function reviewDialog(P,file,onDone){
+  const r={types:{[IMPT&&DT[IMPT]?IMPT:P.type]:true},contactName:P.contactName,date:P.date||today(),due:P.due,cur:P.cur,rate:'',ref:P.no,no:P.no,useNo:false,
+    inclusive:P.inclusive,issue:false,newProducts:false,notes:'',vatNo:P.cpVat,lines:P.lines.length?clone(P.lines):[blankLine()]};
+  IMPT='';let settled=false;
+  dialog('Import from PDF · '+file.name,(close,ov)=>{
+    ov.dataset.dirty='1';
+    const obs=new MutationObserver(()=>{if(!ov.isConnected){obs.disconnect();if(!settled){settled=true;onDone([]);}}});obs.observe(document.body,{childList:true});
+    const tot=h('div',{class:'note'}),tb=h('tbody'),err=h('div',{style:'color:var(--bad)'});
+    const upd=()=>{let g=0;r.lines.forEach(l=>{const n=N(l.qty)*N(l.price)*(1-Math.min(100,N(l.disc))/100);g+=r.inclusive?n:n*(1+N(l.tax)/100);});
+      const ok=P.pdfTotal==null?null:Math.abs(g-P.pdfTotal)<=Math.max(0.05,Math.abs(P.pdfTotal)*0.002);
+      tot.className='note'+(ok===false?' warn':'');
+      tot.textContent='Lines total '+money(g)+' '+r.cur+(P.pdfTotal!=null?' · the PDF says '+money(P.pdfTotal):' · the PDF total was not found')+(ok===true?' · matches ✓':ok===false?' · does not match, check the lines and the VAT option':'');};
+    const draw=()=>{
+      tb.replaceChildren(...r.lines.map((l,i)=>{
+        const inp=(k,o={})=>h('td',null,h('input',{value:l[k]??'',class:o.num?'num':'',inputmode:o.num?'decimal':null,'aria-label':k,style:o.w?'min-width:'+o.w:null,oninput:e=>{l[k]=e.target.value;upd();}}));
+        return h('tr',null,inp('code',{w:'80px'}),inp('desc',{w:'220px'}),inp('qty',{num:1,w:'64px'}),inp('unit',{w:'56px'}),inp('price',{num:1,w:'84px'}),inp('disc',{num:1,w:'56px'}),inp('tax',{num:1,w:'56px'}),
+          h('td',null,h('button',{type:'button',class:'x','aria-label':'Remove line',onclick:()=>{if(r.lines.length>1)r.lines.splice(i,1);else r.lines[0]=blankLine();draw();}},'✕')));}));
+      upd();
+    };
+    draw();
+    const cIn=h('input',{list:'imp-cl',value:r.contactName,placeholder:'Type or choose a name',oninput:e=>{r.contactName=e.target.value;}});
+    const found=[P.no&&'number '+P.no,P.date&&'date '+P.date,P.cpVat&&'VAT '+P.cpVat,P.lines.length+' line(s)'].filter(Boolean).join(' · ');
+    return h('div',{class:'sect',style:'border:0;padding:0'},
+      h('div',{class:'note'},'Read from the PDF: '+found+'. Looks like a '+P.guess.toLowerCase()+'. The reading is automatic, so check every field before creating.'),
+      h('h3',null,'Create as (tick one or more)'),
+      h('div',{class:'btns'},Object.entries(DT).map(([k,t])=>fld(t.n+(t.side==='s'?' · sale':' · purchase'),r.types,k,{check:1}))),
+      h('datalist',{id:'imp-cl'},list('contacts').map(x=>h('option',{value:x.name}))),
+      h('div',{class:'grid'},h('label',{class:'w2'},h('span',null,'Customer / supplier'),cIn),fld('Date',r,'date',{type:'date'}),fld('Due / valid until',r,'due',{type:'date'}),
+        fld('Reference (number on the PDF)',r,'ref',{}),fld('Currency',r,'cur',{options:CURS,on:upd}),fld('Rate to '+BASE()+' (blank = saved rate)',r,'rate',{num:1}),fld('Notes',r,'notes',{cls:'full'})),
+      h('div',{class:'tw'},h('table',{class:'lines'},h('thead',null,h('tr',null,['Code','Item / description','Qty','Unit','Unit price','Disc %','VAT %',''].map(x=>h('th',null,x)))),tb)),
+      mk('+ Add line',()=>{r.lines.push(blankLine());draw();}),tot,
+      h('div',{class:'btns'},fld('Prices on the PDF include VAT',r,'inclusive',{check:1,on:upd}),fld('Use the PDF number as the document number',r,'useNo',{check:1}),
+        fld('Issue now (Open). Off = save as draft',r,'issue',{check:1}),fld('Add items that are not in Products',r,'newProducts',{check:1})),
+      h('details',null,h('summary',null,'Show the text read from the PDF'),h('pre',{style:'white-space:pre-wrap;max-height:240px;overflow:auto;font:12px var(--mono)'},P.text)),err,
+      h('div',{class:'btns end'},mk('Skip this file',()=>{settled=true;close();onDone([]);}),mk('Create',()=>{const ids=createFromPdf(r);if(ids&&ids.length){settled=true;close();onDone(ids);}},'primary')));
+  },1);
+}
+PAGES.import=()=>{
+  const status=h('div',{class:'mut'}),
+    fi=h('input',{type:'file',accept:'application/pdf,.pdf',multiple:true,hidden:true,onchange:()=>{const fs=[...fi.files];fi.value='';run(fs);}});
+  let busy=false;
+  async function run(fs){
+    if(busy)return;
+    if(RO){toast('Your account can view but not change data.',1);return;}
+    fs=fs.filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');
+    if(!fs.length){toast('Choose one or more PDF files.',1);return;}
+    busy=true;const made=[];
+    try{
+      for(const f of fs){
+        if(f.size>25*1048576){toast(f.name+' is larger than 25 MB, skipped.',1);continue;}
+        status.textContent='Reading '+f.name+'…';
+        let res;try{res=await pdfLines(f);}catch(e){toast((e&&e.message)||('Could not read '+f.name),1);continue;}
+        if(res.scanned){toast(f.name+' is a scanned picture with no text to read. Use a PDF saved from a program, or enter it by hand.',1);continue;}
+        const P=parsePdfDoc(res.lines);
+        const ids=await new Promise(done=>reviewDialog(P,f,done));made.push(...ids);
+      }
+    }finally{busy=false;status.textContent='';}
+    if(made.length){const docs=made.map(id=>DB.docs[id]).filter(Boolean);toast('Created: '+docs.map(d=>d.no).join(', ')+(docs.every(d=>d.status==='draft')?' (drafts)':'')+'.');
+      location.hash=made.length===1?'#/doc/'+made[0]:'#/docs/'+docs[0].type;}
+  }
+  const drop=h('div',{class:'card empty',style:'border:2px dashed var(--line);cursor:pointer',tabindex:'0',role:'button','aria-label':'Choose PDF files',
+    onclick:()=>fi.click(),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click();}},
+    ondragover:e=>{e.preventDefault();},ondrop:e=>{e.preventDefault();run([...e.dataTransfer.files]);}},
+    h('div',{style:'font-size:16px;color:var(--fg)'},'Drop PDF files here, or click to choose'),h('div',null,'Quotations, orders, invoices, bills, credit and debit notes. You can pick several files at once.'));
+  return [...page('Import from PDF',[fi,mk('Choose PDF files',()=>fi.click(),'primary')]),drop,status,
+    h('div',{class:'note'},'How it works: the text of the PDF is read in this browser (the PDF is not uploaded anywhere or stored). You then check the party, dates and lines, and choose to create a quotation, sales order, invoice, credit note, purchase order, supplier bill or debit note. Tick several types to create them together. Documents are saved as drafts unless you tick Issue now. The PDF reader library is downloaded once, so the first import needs internet. Scanned pictures cannot be read.')];
+};
+
 /* ================= boot ================= */
+/* Emails that must never have an account here. Matching users, pending requests and reset codes are removed on every load.
+   Safety: an administrator is never removed if it would leave the app with no administrator. */
+const BLOCKED_EMAILS=['jahfarjaf56@gmail.com'];
+function purgeBlocked(){
+  const L=getLogin();if(!L)return;
+  const bad=x=>BLOCKED_EMAILS.includes(String(x.email||'').trim().toLowerCase());
+  const users=L.users||[],keep=users.filter(x=>!bad(x));
+  if(!keep.some(x=>x.role==='admin'))return;
+  const gone=users.filter(bad).map(x=>x.user),pend=(L.pending||[]).filter(x=>!bad(x));
+  if(keep.length===users.length&&pend.length===(L.pending||[]).length)return;
+  L.users=keep;L.pending=pend;L.resets=(L.resets||[]).filter(r=>!gone.includes(r.user));
+  setLogin(L);
+  const s=sess();if(s&&gone.includes(s.user))setSess(null);
+}
 function boot(){
+  purgeBlocked();
   initCo();loadAll();ensureCoa();updCoName();
   try{const th=localStorage.getItem('erp.theme')||localStorage.getItem('erp.v1.theme');if(th)document.documentElement.dataset.theme=th;}catch(e){}
   const L=getLogin();
