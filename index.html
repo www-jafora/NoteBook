@@ -410,12 +410,12 @@ function showLock(){
     if(pend&&(await hashPass(p.value,pend.salt))===pend.hash){err.textContent='Your account is waiting for the administrator to approve it.';return;}
     p.value='';fails++;if(fails>=5){until=Date.now()+30000;fails=0;}err.textContent='Wrong user name or passcode.';}},
     h('h1',null,S().name),h('label',null,'User name or email',u),h('label',null,'Passcode',p),h('label',null,'Company code (optional)',cc),err,h('button',{class:'primary',type:'submit'},'Log in'),
-    h('div',{class:'btns'},h('button',{type:'button',onclick:showSignup},'Create account'),h('button',{type:'button',onclick:()=>showForgot()},'Forgot passcode?'),h('button',{type:'button',onclick:showOwnerRecovery},'Owner recovery')));
+    h('div',{class:'btns'},h('button',{type:'button',onclick:showSignup},'Create account'),h('button',{type:'button',onclick:()=>showForgot()},'Forgot passcode?')));
   lockWrap(form);u.focus();
 }
 /* Owner setup lock: only someone who knows the owner setup code can create the first administrator.
    To change the code: pick a long new code, compute its SHA-256 hash (hex) and replace the value below. */
-const SETUP_HASH='6b693e0904f493e70a11f8896acb3120a1915534b13f4ea204c3bd41170d3c62';
+const SETUP_HASH='8ed62f10c1302d875a214bddca83ba9c511381da504989a828617c1e53091ff1';
 async function sha256Hex(t){return hex(await crypto.subtle.digest('SHA-256',enc.encode(String(t).trim().toUpperCase())));}
 function showSetup(){
   const err=h('div',{style:'color:var(--bad);min-height:1.4em'});
@@ -1702,7 +1702,14 @@ const isOwner=x=>String(x.email||'').trim().toLowerCase()===OWNER_EMAIL;
 const isBlocked=x=>BLOCKED_EMAILS.includes(String(x.email||'').trim().toLowerCase())||BLOCKED_USERS.includes(String(x.user||'').trim().toLowerCase());
 /* returns true if it changed the list. Needs the owner account to exist, so nobody is ever locked out. */
 function enforceOwner(L){
-  if(!L||!(L.users||[]).some(isOwner))return false;
+  if(!L)return false;
+  /* the owner account is missing here: the wrong admin account is turned into the owner (same passcode, nothing deleted) */
+  if(!(L.users||[]).some(isOwner)){
+    const w=(L.users||[]).find(x=>isBlocked(x)&&x.role==='admin')||(L.users||[]).find(isBlocked);
+    if(!w)return false;
+    if(!L.users.some(x=>x!==w&&x.user.toLowerCase()===OWNER_USER))w.user=OWNER_USER;
+    w.email=OWNER_EMAIL;w.role='admin';
+  }
   const before=JSON.stringify([L.users,L.pending,L.resets]);
   const gone=L.users.filter(isBlocked).map(x=>x.user);
   L.users=L.users.filter(x=>!isBlocked(x));
@@ -1715,26 +1722,6 @@ function purgeBlocked(){
   const L=getLogin();if(!L)return;
   if(enforceOwner(L))setLogin(L);
   const sx=sess();if(sx){const u=(L.users||[]).find(x=>x.user===sx.user);if(!u)setSess(null);else if(u.role!==sx.role)setSess({user:u.user,role:u.role});}
-}
-/* Owner recovery: needs the owner setup code. Sets a new passcode for the owner, keeps all other users, companies and data. */
-function showOwnerRecovery(){
-  const err=h('div',{style:'color:var(--bad);min-height:1.4em'}),r={code:'',a:'',b:''};
-  const form=h('form',{onsubmit:async e=>{e.preventDefault();err.textContent='';
-    if(Date.now()<until){err.textContent='Too many tries. Wait '+Math.ceil((until-Date.now())/1000)+'s.';return;}
-    if((await sha256Hex(r.code))!==SETUP_HASH){fails++;if(fails>=5){until=Date.now()+30000;fails=0;}err.textContent='Wrong owner setup code.';return;}
-    if(r.a.length<4){err.textContent='Passcode needs 4+ characters.';return;}
-    if(r.a!==r.b){err.textContent='The passcodes differ.';return;}
-    const L=getLogin()||{users:[],pending:[],mail:{}};L.users=L.users||[];
-    const salt=rnd(),hash=await hashPass(r.a,salt);let o=L.users.find(isOwner);
-    if(o){o.salt=salt;o.hash=hash;o.role='admin';}
-    else{const clash=L.users.find(x=>x.user.toLowerCase()===OWNER_USER);if(clash)clash.user=clash.user+'-old';L.users.unshift({user:OWNER_USER,email:OWNER_EMAIL,role:'admin',salt,hash});o=L.users[0];}
-    enforceOwner(L);L.resets=(L.resets||[]).filter(x=>x.user!==o.user);
-    if(!setLogin(L)){err.textContent='Could not save. Browser storage is blocked.';return;}
-    setSess({user:o.user,role:'admin'});fails=0;boot();}},
-    h('h1',null,'Owner recovery'),h('p',{class:'mut'},'Sets a new passcode for '+OWNER_EMAIL+' and makes it the only administrator. Other users, companies and data are kept.'),
-    fld('Owner setup code',r,'code',{type:'password'}),fld('New passcode (4+ characters)',r,'a',{type:'password'}),fld('Repeat passcode',r,'b',{type:'password'}),err,
-    h('button',{class:'primary',type:'submit'},'Recover owner login'),h('button',{type:'button',onclick:showLock},'← Back to login'));
-  lockWrap(form);
 }
 /* Whole-browser transfer: login, every company and all settings, so two computers can hold the same data. */
 function exportFull(){const keys={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('erp.')&&k!=='erp.sess')keys[k]=localStorage.getItem(k);}}catch(e){}return {app:'erp-full-backup',version:1,date:new Date().toISOString(),keys};}
