@@ -830,10 +830,24 @@ PAGES.payments=([dir],q)=>{
 };
 
 /* ================= contacts ================= */
+/* address helpers: one structured address used on screens and printed documents */
+const COUNTRIES=['','Saudi Arabia','United Arab Emirates','Kuwait','Qatar','Bahrain','Oman','Egypt','Jordan','Iraq','Lebanon','Pakistan','India','Bangladesh','Philippines','Turkey','China','United Kingdom','United States','Germany','France','Italy','Spain','Other'];
+function addrLines(c,ship){
+  c=c||{};const g=k=>String(c[(ship?'ship_':'')+k]||'').trim();
+  const street=[g('building')&&('Building '+g('building')),g('address')].filter(Boolean).join(', ');
+  return [street,g('district'),[g('city'),g('zip')].filter(Boolean).join(' '),g('region'),g('country')].filter(Boolean);
+}
+const hasShip=c=>c&&c.shipDiff&&addrLines(c,true).length>0;
 function contactDialog(c,after){
-  const r=c?clone(c):{type:(location.hash.indexOf('/supplier')>0?'supplier':'customer'),name:'',vat:'',cr:'',phone:'',email:'',address:'',city:'',person:'',terms:'',limit:'',opening:'',openDate:today(),cur:BASE(),notes:''};
+  const r=c?clone(c):{type:(location.hash.indexOf('/supplier')>0?'supplier':'customer'),name:'',vat:'',cr:'',phone:'',mobile:'',email:'',website:'',person:'',building:'',address:'',district:'',city:'',region:'',zip:'',country:BASE()==='SAR'?'Saudi Arabia':'',shipDiff:false,ship_building:'',ship_address:'',ship_district:'',ship_city:'',ship_region:'',ship_zip:'',ship_country:'',terms:'',limit:'',opening:'',openDate:today(),cur:BASE(),notes:''};
   return dialog(c?'Edit contact':'New contact',(close)=>{const err=h('div',{style:'color:var(--bad)'});
-    return h('div',{class:'sect',style:'border:0;padding:0'},h('div',{class:'grid'},fld('Type',r,'type',{options:[['customer','Customer'],['supplier','Supplier'],['both','Customer and supplier']]}),fld('Name',r,'name',{cls:'w2'}),fld('VAT number',r,'vat',{}),fld('Phone',r,'phone',{}),fld('Email',r,'email',{}),fld('Contact person',r,'person',{}),fld('Commercial reg. no.',r,'cr',{}),fld('City',r,'city',{}),fld('Address',r,'address',{cls:'full'}),fld('Payment terms (days)',r,'terms',{num:1,ph:S().dueDays}),fld('Credit limit',r,'limit',{num:1}),fld('Default currency',r,'cur',{options:CURS}),fld('Opening balance ('+BASE()+', positive = they owe you / you owe them)',r,'opening',{num:1,cls:'w2'}),fld('Opening date',r,'openDate',{type:'date'}),fld('Notes',r,'notes',{area:1,cls:'full'})),err,
+    const shipBox=h('div'),drawShip=()=>shipBox.replaceChildren(r.shipDiff?h('div',{class:'grid'},fld('Building no.',r,'ship_building',{}),fld('Street / address',r,'ship_address',{cls:'w2'}),fld('District / area',r,'ship_district',{}),fld('City',r,'ship_city',{}),fld('Region / state',r,'ship_region',{}),fld('Postal code',r,'ship_zip',{}),fld('Country',r,'ship_country',{options:COUNTRIES,cls:'w2'})):null);
+    drawShip();
+    return h('div',{class:'sect',style:'border:0;padding:0'},
+      h('h3',null,'Basic details'),h('div',{class:'grid'},fld('Type',r,'type',{options:[['customer','Customer'],['supplier','Supplier'],['both','Customer and supplier']]}),fld('Name',r,'name',{cls:'w2'}),fld('Contact person',r,'person',{}),fld('VAT number',r,'vat',{}),fld('Commercial reg. no.',r,'cr',{}),fld('Phone',r,'phone',{}),fld('Mobile',r,'mobile',{}),fld('Email',r,'email',{}),fld('Website',r,'website',{})),
+      h('h3',null,'Address'),h('div',{class:'grid'},fld('Building no.',r,'building',{}),fld('Street / address',r,'address',{cls:'w2'}),fld('District / area',r,'district',{}),fld('City',r,'city',{}),fld('Region / state',r,'region',{}),fld('Postal code',r,'zip',{}),fld('Country',r,'country',{options:COUNTRIES,cls:'w2'})),
+      fld('Delivery address is different from this address',r,'shipDiff',{check:1,cls:'full',on:drawShip}),shipBox,
+      h('h3',null,'Accounts'),h('div',{class:'grid'},fld('Payment terms (days)',r,'terms',{num:1,ph:S().dueDays}),fld('Credit limit',r,'limit',{num:1}),fld('Default currency',r,'cur',{options:CURS}),fld('Opening balance ('+BASE()+', positive = they owe you / you owe them)',r,'opening',{num:1,cls:'w2'}),fld('Opening date',r,'openDate',{type:'date'}),fld('Notes',r,'notes',{area:1,cls:'full'})),err,
       h('div',{class:'btns end'},c?confirmBtn('Delete',()=>{if(list('docs').some(d=>d.contactId===c.id)){toast('This contact has documents. Remove or reassign them first.',1);return;}del('contacts',c.id);close();location.hash='#/contacts/'+(c.type==='supplier'?'supplier':'customer');}):null,mk('Cancel',close),mk('Save',()=>{
         if(!r.name.trim()){err.textContent='Enter the name.';return;}
         if(list('contacts').some(x=>x.id!==(c&&c.id)&&x.name.trim().toLowerCase()===r.name.trim().toLowerCase())){err.textContent='This name already exists.';return;}
@@ -873,7 +887,7 @@ PAGES.contact=([id])=>{
   };
   return [h('div',{class:'bar'},h('div',{class:'btns'},mk('← Back',()=>location.hash='#/contacts/'+(c.type==='supplier'?'supplier':'customer')),h('h2',null,c.name),badge(c.type)),
       h('div',{class:'btns'},mk('Edit',()=>contactDialog(c,()=>route())),mk('+ Invoice',()=>{location.hash='#/doc/new/invoice';sessionStorage.setItem('erp.pre',id);}),mk('Receive payment',()=>payDialog({side:'s',dir:'in',contactId:id,party:c.name})),mk('Pay supplier',()=>payDialog({side:'p',dir:'out',contactId:id,party:c.name})))),
-    h('div',{class:'card'},h('div',{class:'grid'},...[['VAT no.',c.vat],['Phone',c.phone],['Email',c.email],['City',c.city],['Address',c.address],['Contact person',c.person],['Terms (days)',c.terms],['Notes',c.notes]].map(([a,b])=>h('div',null,h('div',{class:'mut'},a),h('div',null,b||'—'))))),
+    h('div',{class:'card'},h('div',{class:'grid'},...[['VAT no.',c.vat],['Phone',[c.phone,c.mobile].filter(Boolean).join(' · ')],['Email',c.email],['Website',c.website],['Address',addrLines(c).join(', ')],...(hasShip(c)?[['Delivery address',addrLines(c,true).join(', ')]]:[]),['Contact person',c.person],['Terms (days)',c.terms],['Notes',c.notes]].map(([a,b])=>h('div',null,h('div',{class:'mut'},a),h('div',null,b||'—'))))),
     h('div',{class:'card'},h('div',{class:'filters'},c.type==='both'?h('label',null,'Ledger',h('select',{onchange:e=>{f.side=e.target.value;draw();}},[['s','As customer'],['p','As supplier']].map(([v,l])=>{const o=h('option',null,l);o.value=v;if(v===f.side)o.selected=true;return o;}))):null,
       h('label',null,'From',h('input',{type:'date',value:f.from,onchange:e=>{f.from=e.target.value;draw();}})),h('label',null,'To',h('input',{type:'date',value:f.to,onchange:e=>{f.to=e.target.value;draw();}})))),out,(draw(),null)];
 };
@@ -1148,7 +1162,7 @@ function tplDefault(type){
     showLogo:true,logoH:60,logoPos:'left',showCompany:true,headerNote:'',customHtml:'',showDisc:true,showShip:true,showPaid:true,showTerms:true,showNotes:true,showBank:true,showSign:false,
     signL:'Prepared by',signR:'Received by',footerNote:'Thank you for your business.',watermark:'',
     cols:{num:true,sku:true,spec:true,codeShown:true,hs:false,unit:true,disc:true,tax:true},
-    labels:{no:'No.',date:'Date',due:t.post?'Due date':'Valid until',ref:'Reference',billTo:t.side==='s'?'Bill to':'Supplier',vatNo:'VAT No.',item:'Description',qty:'Qty',unit:'Unit',price:'Unit price',disc:'Disc %',tax:'VAT %',amount:'Amount',subtotal:'Subtotal',discount:'Discount',shipping:'Shipping / other',vat:'VAT',total:'Total',paid:'Paid',balance:'Balance due',notes:'Notes',terms:'Terms & conditions',bank:'Bank details',sku:'Code',hs:'HS code',cr:'CR No.'}};
+    labels:{shipTo:'Ship to',no:'No.',date:'Date',due:t.post?'Due date':'Valid until',ref:'Reference',billTo:t.side==='s'?'Bill to':'Supplier',vatNo:'VAT No.',item:'Description',qty:'Qty',unit:'Unit',price:'Unit price',disc:'Disc %',tax:'VAT %',amount:'Amount',subtotal:'Subtotal',discount:'Discount',shipping:'Shipping / other',vat:'VAT',total:'Total',paid:'Paid',balance:'Balance due',notes:'Notes',terms:'Terms & conditions',bank:'Bank details',sku:'Code',hs:'HS code',cr:'CR No.'}};
 }
 function getTpl(type){const d=tplDefault(type),u=S().tpl[type]||{};const T={...d,...u,cols:{...d.cols,...(u.cols||{})},labels:{...d.labels,...(u.labels||{})}};if(u.cols&&!u.cols.codeShown){T.cols.sku=true;T.cols.codeShown=true;}return T;}
 const FONTS={gothic:'"Century Gothic",CenturyGothic,"Apple Gothic",Questrial,"URW Gothic","Avant Garde","Segoe UI",Arial,sans-serif',sans:'"Segoe UI",Roboto,Arial,sans-serif',serif:'Georgia,"Times New Roman",serif',mono:'ui-monospace,Consolas,monospace',arabic:'Tahoma,"Noto Naskh Arabic","Segoe UI",Arial,sans-serif'};
@@ -1161,7 +1175,7 @@ function docHtml(d,T,opt){
   const companyBlock=T.showCompany?'<div class="co">'+lg+'<div class="coname">'+esc(s.name)+'</div><div class="cod">'+[s.address,s.phone&&'Tel: '+s.phone,s.email,s.website,s.vat&&L.vatNo+': '+s.vat,s.cr&&L.cr+': '+s.cr].filter(Boolean).map(esc).join('<br>')+'</div></div>':'<div class="co">'+lg+'</div>';
   const meta=[[L.no,d.no],[L.date,d.date],...(d.due?[[L.due,d.due]]:[]),...(d.ref?[[L.ref,d.ref]]:[])].map(([a,b])=>'<tr><td class="ml">'+esc(a)+'</td><td>'+esc(b)+'</td></tr>').join('');
   const title='<div class="ttl"><h1>'+esc(T.title)+'</h1>'+(T.titleAlt?'<div class="alt">'+esc(T.titleAlt)+'</div>':'')+'<table class="meta">'+meta+'</table></div>';
-  const party='<div class="party"><div class="pl">'+esc(L.billTo)+'</div><div class="pn">'+esc(d.contactName||'')+'</div><div>'+[co.address,co.city,co.phone,co.vat&&L.vatNo+': '+co.vat].filter(Boolean).map(esc).join('<br>')+'</div></div>';
+  const party='<div class="party"><div class="pl">'+esc(L.billTo)+'</div><div class="pn">'+esc(d.contactName||'')+'</div><div>'+[...addrLines(co),[co.phone,co.mobile].filter(Boolean).join(' · '),co.vat&&L.vatNo+': '+co.vat].filter(Boolean).map(esc).join('<br>')+'</div>'+(t.side==='s'&&hasShip(co)?'<div class="pl" style="margin-top:8px">'+esc(L.shipTo||'Ship to')+'</div><div>'+addrLines(co,true).map(esc).join('<br>')+'</div>':'')+'</div>';
   const C=T.cols,heads=[...(C.num?['#']:[]),...(C.sku?[L.sku]:[]),L.item,...(C.hs?[L.hs]:[]),L.qty,...(C.unit?[L.unit]:[]),L.price,...(C.disc?[L.disc]:[]),...(C.tax?[L.tax]:[]),...(T.xcols||[]).map(x=>x.label||''),L.amount+' ('+cur+')'];
   const numCol=h2=>![L.item,L.unit,L.sku,L.hs,'#'].includes(h2)&&!(T.xcols||[]).some(x=>x.label===h2);
   const rows=(d.lines||[]).filter(l=>l.desc||N(l.price)).map((l,i)=>{const p=DB.products[l.pid]||{};
