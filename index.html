@@ -271,7 +271,7 @@ function bumpNo(type,no){
 function newDoc(type){
   const s=S(),sell=DT[type].side==='s';
   return {type,no:peekNo(type),date:today(),due:addDays(today(),N(s.dueDays)),contactId:'',contactName:'',ref:'',cur:s.cur,rate:'',status:'draft',
-    lines:[blankLine()],ship:'',shipTax:s.vatRate,notes:'',terms:sell?s.terms:'',from:''};
+    lines:[blankLine()],ship:'',shipTax:s.vatRate,notes:'',terms:termsDefault(type),from:''};
 }
 const blankLine=()=>({pid:'',code:'',desc:'',spec:'',qty:'1',unit:'pcs',price:'',disc:'',tax:S().vatRate,acct:''});
 
@@ -576,11 +576,11 @@ const NAV=[
  ['Reports','rep',[['#/reports','All reports']]],
  ['People & assets','hr',[['#/employees','Employees'],['#/payroll','Payroll'],['#/assets','Fixed assets']]],
  ['CRM','crm',[['#/leads','Leads pipeline']]],
- ['Settings','set',[['#/companies','Companies'],['#/settings','Company & numbering'],['#/templates','Document templates'],['#/data','Backup & data']]]
+ ['Settings','set',[['#/companies','Companies'],['#/settings','Company & numbering'],['#/templates','Document templates'],['#/terms','Terms & conditions'],['#/data','Backup & data']]]
 ];
 const CREATE={'#/docs/quote':'#/doc/new/quote','#/docs/so':'#/doc/new/so','#/docs/invoice':'#/doc/new/invoice','#/docs/credit':'#/doc/new/credit','#/payments/in':'#/payments/in?new','#/contacts/customer':'#/contacts/customer?new','#/docs/po':'#/doc/new/po','#/docs/bill':'#/doc/new/bill','#/docs/debit':'#/doc/new/debit','#/payments/out':'#/payments/out?new','#/contacts/supplier':'#/contacts/supplier?new','#/products':'#/products?new','#/stock':'#/stock?new','#/expenses':'#/expenses?new','#/coa':'#/coa?new','#/journal':'#/journal?new','#/employees':'#/employees?new','#/payroll':'#/payroll?new','#/assets':'#/assets?new','#/leads':'#/leads?new','#/companies':'#/companies?new'};
 const ROUTE_MOD=r=>{const k=r.split('/')[1];if(k==='docs'||k==='doc'){const t=r.split('/')[2];return DT[t]?DT[t].mod:'sales';}
-  return ({dash:'dash',import:'dash',payments:'sales',contacts:'sales',contact:'sales',products:'inv',items:'inv',invimport:'inv',movements:'inv',locations:'inv',counts:'inv',recon:'inv',stock:'inv',banking:'bank',expenses:'bank',coa:'acc',journal:'acc',ledger:'acc',reports:'rep',employees:'hr',payroll:'hr',assets:'hr',leads:'crm',settings:'set',templates:'tpl',users:'users',data:'set',companies:'set'})[k]||'dash';};
+  return ({dash:'dash',import:'dash',payments:'sales',contacts:'sales',contact:'sales',products:'inv',items:'inv',invimport:'inv',movements:'inv',locations:'inv',counts:'inv',recon:'inv',stock:'inv',banking:'bank',expenses:'bank',coa:'acc',journal:'acc',ledger:'acc',reports:'rep',employees:'hr',payroll:'hr',assets:'hr',leads:'crm',settings:'set',templates:'tpl',terms:'set',users:'users',data:'set',companies:'set'})[k]||'dash';};
 let curHash='';
 function shell(){
   const s=sess(),L=getLogin();
@@ -790,7 +790,7 @@ PAGES.doc=([id,type])=>{
     h('div',{class:'card'},h('div',{class:'tw'},h('table',{class:'lines'},h('thead',null,h('tr',null,h('th',null,'#'),head.map(x=>h('th',{class:['Qty','Unit price','Disc %','VAT %','Amount'].includes(x)?'n':null},x)))),tb)),
       h('div',{class:'btns'},mk('+ Add line',()=>{d.lines.push(blankLine());drawLines();const e=tb.querySelector('tr:last-child input');if(e)e.focus();}),mk('+ Add 5 lines',()=>{for(let i=0;i<5;i++)d.lines.push(blankLine());drawLines();}),mk('+ Create new item',()=>productDialog(null,{},rec=>{let l=d.lines.find(x=>!x.desc&&!x.pid&&!N(x.price));if(!l){l=blankLine();d.lines.push(l);}document.getElementById('prodlist').append(h('option',{value:rec.name}));drawLines();fillProduct(l,rec.name,tb.children[d.lines.indexOf(l)]);}))),
       h('div',{class:'grid'},fld('Shipping / other charge',d,'ship',{num:1,on:recalc}),fld('Shipping VAT %',d,'shipTax',{num:1,on:recalc})),totals),
-    h('div',{class:'card'},h('div',{class:'grid'},fld('Notes (printed on the document)',d,'notes',{area:1,cls:'w2'}),fld('Terms & conditions',d,'terms',{area:1,cls:'w2'}))),
+    h('div',{class:'card'},h('div',{class:'grid'},fld('Notes (printed on the document)',d,'notes',{area:1,cls:'w2'}),termsField(d))),
     paysList.length?h('div',{class:'card'},h('h3',null,'Payments on this document'),tbl([['Date'],['Ref'],['Method'],['Direction'],['Amount','m']],paysList.map(p=>[p.date,p.ref,p.method,p.dir==='in'?'Money in':'Money out',N(p.amount)]))):null];
 };
 
@@ -1186,7 +1186,7 @@ function docHtml(d,T,opt){
   const tot='<table class="tot">'+tr.map(([a,b,g])=>'<tr class="'+(g?'g':'')+'"><td>'+esc(a)+'</td><td class="n">'+b+'</td></tr>').join('')+'</table>';
   const blocks=[];
   if(T.showNotes&&d.notes)blocks.push('<div class="blk"><b>'+esc(L.notes)+'</b><div dir="auto">'+esc(d.notes).replace(/\n/g,'<br>')+'</div></div>');
-  if(T.showTerms&&d.terms)blocks.push('<div class="blk"><b>'+esc(L.terms)+'</b><div dir="auto">'+esc(d.terms).replace(/\n/g,'<br>')+'</div></div>');
+  if(T.showTerms&&d.terms)blocks.push('<div class="blk"><b>'+esc(L.terms)+'</b><div dir="auto">'+esc(fillTerms(d,d.terms)).replace(/\n/g,'<br>')+'</div></div>');
   if(T.showBank&&s.bankInfo&&t.side==='s')blocks.push('<div class="blk"><b>'+esc(L.bank)+'</b><div>'+esc(s.bankInfo).replace(/\n/g,'<br>')+'</div></div>');
   const sign=T.showSign?'<div class="sign"><div>'+esc(T.signL)+'<br><br>______________________</div><div>'+esc(T.signR)+'<br><br>______________________</div></div>':'';
   const [pw,ph,pn]=paperPx(T).concat([(PAPER[T.paper]||PAPER.A4)[2]]);
@@ -1284,7 +1284,7 @@ function companyDialog(c){
           else{try{const k=coPrefix(c.id)+'settings',st=JSON.parse(localStorage.getItem(k)||'{}');st.company={...(st.company||{}),...det,id:'company',updatedAt:Date.now()};localStorage.setItem(k,JSON.stringify(st));}catch(e){toast('Could not save the details.',1);return;}}
           close();toast('Company saved. All voucher columns now show '+code+'.');shell();route();
         }else{
-          const open=clone(DB.settings.company||{}),base=r.copy?{prefix:open.prefix,rates:open.rates,tpl:open.tpl}:{};
+          const open=clone(DB.settings.company||{}),base=r.copy?{prefix:open.prefix,rates:open.rates,tpl:open.tpl,termsLib:open.termsLib,termsBy:open.termsBy}:{};
           Object.keys(base).forEach(k=>{if(base[k]===undefined)delete base[k];});
           const id='c'+Date.now().toString(36);cos.push({id,code,name});if(!saveCos(cos))return;
           setActive(id);loadAll();ensureCoa();
@@ -2691,6 +2691,70 @@ function layoutFromFile(r,T){
   if(ft){T.footerNote=ft;out.push('footer line');}
   return out;
 }
+
+/* ================= TERMS & CONDITIONS: clause library, automatic defaults per document type ================= */
+const STD_CLAUSES=[
+ ['Payment terms','Payment is due within {days} days of the document date ({due}).'],
+ ['Late payment','Overdue balances may be subject to a late payment charge of 1.5% per month.'],
+ ['Retention of title','Goods remain the property of {company} until paid for in full.'],
+ ['Delivery','Delivery dates are estimates and depend on stock availability and timely confirmation by the customer.'],
+ ['Inspection and claims','Goods must be inspected on delivery. Any shortage or damage must be reported in writing within 3 days of receipt.'],
+ ['Returns','Goods may be returned within 7 days in original condition and packaging, subject to our approval. Special orders cannot be returned.'],
+ ['Warranty','Products carry the manufacturer’s warranty. The warranty does not cover misuse, damage or unauthorised repair.'],
+ ['Quotation validity','This quotation is valid for {validity} days from {date}.'],
+ ['Prices and VAT','All prices are in {currency} and are subject to VAT at the applicable rate unless stated otherwise.'],
+ ['Cancellation','Confirmed orders cannot be cancelled without our written agreement. Cancellation charges may apply.'],
+ ['Governing law','These terms are governed by the laws of the Kingdom of Saudi Arabia.'],
+ ['Confidentiality','Information shared under this document is confidential and must not be disclosed to third parties.'],
+ ['Arabic · Payment','يستحق السداد خلال {days} يومًا من تاريخ المستند ({due}).'],
+ ['Arabic · Retention of title','تبقى البضاعة ملكًا لشركة {company} حتى السداد الكامل.'],
+ ['Arabic · Prices and VAT','الأسعار بعملة {currency} وهي خاضعة لضريبة القيمة المضافة ما لم يُذكر خلاف ذلك.']];
+const STD_BY={quote:['Quotation validity','Prices and VAT','Delivery','Payment terms'],so:['Prices and VAT','Delivery','Cancellation','Payment terms'],invoice:['Payment terms','Late payment','Retention of title','Returns'],credit:[],po:['Delivery','Inspection and claims','Warranty'],bill:[],debit:[]};
+const stdLib=()=>STD_CLAUSES.map(([title,text],i)=>({id:'s'+i,title,text}));
+const termsLib=()=>{const l=S().termsLib;return Array.isArray(l)&&l.length?l:stdLib();};
+const stdText=type=>(STD_BY[type]||[]).map(t=>(STD_CLAUSES.find(c=>c[0]===t)||[0,''])[1]).filter(Boolean).join('\n');
+function termsDefault(type){const by=S().termsBy||{};if(Object.prototype.hasOwnProperty.call(by,type))return String(by[type]||'');return DT[type]&&DT[type].side==='s'?S().terms:'';}
+function fillTerms(d,txt){
+  const s=S(),days=d.due&&d.date?Math.max(0,dDiff(d.due,d.date)):N(s.dueDays),tot=(()=>{try{return money(docCalc(d).total);}catch(e){return '';}})();
+  const m={days:String(days),validity:String(days),due:d.due||'',date:d.date||'',company:s.name||'',currency:d.cur||BASE(),customer:d.contactName||'',supplier:d.contactName||'',total:tot,no:d.no||''};
+  return String(txt||'').replace(/\{(\w+)\}/g,(x,k)=>Object.prototype.hasOwnProperty.call(m,k)?m[k]:x);
+}
+function termsField(d){
+  const ta=h('textarea',{id:'dterms',rows:4,'aria-label':'Terms and conditions',oninput:e=>{d.terms=e.target.value;}});ta.value=d.terms||'';
+  const lib=termsLib();
+  const sel=h('select',{style:'width:auto;max-width:260px','aria-label':'Insert a standard clause',onchange:e=>{const c=lib.find(x=>x.id===e.target.value);e.target.value='';if(!c)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+c.text;d.terms=ta.value;}},
+    [['','+ Insert a clause…'],...lib.map(c=>[c.id,c.title])].map(([k,l])=>{const o=h('option',null,l);o.value=k;return o;}));
+  return h('div',{class:'w2',style:'display:flex;flex-direction:column;gap:6px'},h('label',null,h('span',null,'Terms & conditions'),ta),
+    h('div',{class:'btns'},sel,mk('Use the default for this document',()=>{ta.value=termsDefault(d.type);d.terms=ta.value;},'sm'),mk('Clear',()=>{ta.value='';d.terms='';},'sm')),
+    h('div',{class:'mut',style:'font-size:12px'},'Words in { } such as {days}, {due} or {company} are filled in automatically when the document is printed.'));
+}
+PAGES.terms=()=>{
+  const lib=termsLib().map(x=>({...x})),by={};
+  Object.keys(DT).forEach(t=>{by[t]=termsDefault(t);});
+  const libBox=h('div'),typeBox=h('div');
+  const drLib=()=>libBox.replaceChildren(...lib.map((c,i)=>h('div',{class:'card',style:'padding:12px'},h('div',{class:'grid'},fld('Clause name',c,'title',{on:drType}),fld('Wording',c,'text',{area:1,rows:2,cls:'w2',on:()=>{}}),
+    h('div',{class:'btns',style:'align-items:flex-end'},confirmBtn('Delete',()=>{lib.splice(i,1);drLib();drType();},'sm danger'))))));
+  const drType=()=>typeBox.replaceChildren(...Object.entries(DT).map(([t,def])=>{
+    const ta=h('textarea',{rows:4,'aria-label':'Default terms for '+def.n,oninput:e=>{by[t]=e.target.value;}});ta.value=by[t];
+    const sel=h('select',{style:'width:auto;max-width:240px','aria-label':'Insert a clause',onchange:e=>{const c=lib.find(x=>x.id===e.target.value);e.target.value='';if(!c)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+c.text;by[t]=ta.value;}},
+      [['','+ Insert a clause…'],...lib.map(c=>[c.id,c.title])].map(([k,l])=>{const o=h('option',null,l);o.value=k;return o;}));
+    return h('div',{class:'card',style:'padding:12px'},h('div',{class:'bar'},h('strong',null,def.n),h('span',{class:'mut'},def.side==='s'?'Sales':'Purchases')),ta,
+      h('div',{class:'btns'},sel,mk('Suggested wording',()=>{ta.value=(STD_BY[t]||[]).map(n=>(lib.find(c=>c.title===n)||{text:''}).text).filter(Boolean).join('\n');by[t]=ta.value;},'sm'),mk('Clear',()=>{ta.value='';by[t]='';},'sm'),
+        confirmBtn('Apply to existing drafts',()=>{const dr=list('docs').filter(d=>d.type===t&&d.status==='draft');if(!dr.length){toast('There are no draft '+def.n.toLowerCase()+' documents.',1);return;}if(putMany('docs',dr.map(d=>({...d,terms:by[t]}))))toast('Updated '+dr.length+' draft(s).');},'sm danger')));}));
+  drLib();drType();
+  const save=()=>{
+    const clean=lib.filter(c=>String(c.title).trim()&&String(c.text).trim()).map(c=>({id:c.id||bid('c'),title:String(c.title).trim(),text:String(c.text).trim()}));
+    const c=clone(DB.settings.company||{});c.termsLib=clean;c.termsBy={...by};
+    if(put('settings',c,'company')){toast('Terms saved. New documents will start with these terms.');route();}
+  };
+  return [...page('Terms & conditions',[mk('Save',save,'primary')]),
+    h('div',{class:'note'},'Write your terms once. Each new document starts with the default for its type, and you can add or change clauses on any document. Existing documents are not changed unless you press “Apply to existing drafts”.'),
+    h('div',{class:'card'},h('h3',null,'Words you can use inside any clause'),h('div',{class:'mut'},'{days} payment days · {due} due date · {date} document date · {validity} days a quotation is valid · {company} your company name · {currency} document currency · {customer} or {supplier} the other party · {total} document total · {no} document number')),
+    h('h3',null,'Default terms for each document type'),typeBox,
+    h('div',{class:'bar'},h('h3',null,'Clause library'),h('div',{class:'btns'},mk('+ Add clause',()=>{lib.push({id:bid('c'),title:'New clause',text:''});drLib();drType();},'sm'),
+      mk('Add missing standard clauses',()=>{let n=0;stdLib().forEach(c=>{if(!lib.some(x=>x.title===c.title)){lib.push({...c,id:bid('c')});n++;}});drLib();drType();toast(n?n+' standard clause(s) added. Press Save to keep them.':'All standard clauses are already in the library.');},'sm'))),libBox,
+    h('div',{class:'btns'},mk('Save',save,'primary'))];
+};
 
 /* ================= boot ================= */
 /* Emails that must never have an account here. Matching users, pending requests and reset codes are removed on every load.
